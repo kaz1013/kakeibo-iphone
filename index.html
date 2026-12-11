@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="家計簿">
 <meta name="theme-color" content="#ffffff">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon-b.png">
 <title>家計簿</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
@@ -178,6 +178,14 @@ function renderForm() {
 
 function rows() { return st.status?.rows || []; }
 
+// 取込済みなのにMacの現金CSVに無い行は、Macで消したもの
+function deletedOnMac(r) {
+  const cash = st.status?.data?.cash;
+  if (r.state !== 'imported' || !cash) return false;
+  const amount = r.kind === '収入' ? r.amount : -r.amount;
+  return !cash.some(c => c.date === r.date && c.description === r.memo && c.amount === amount);
+}
+
 function renderBelow() {
   const today = localToday();
   if (st.mode === '残高') {
@@ -192,7 +200,7 @@ function renderBelow() {
       + `<span class="small dim" style="padding-top:6px">差額は推定との差です。少ない分は現金支出として按分されます</span>`;
     return;
   }
-  const list = rows().filter(r => r.date === today && r.kind !== '残高' && r.state !== 'canceled');
+  const list = rows().filter(r => r.date === today && r.kind !== '残高' && r.state !== 'canceled' && !deletedOnMac(r));
   $('below').innerHTML = `<span class="label" style="margin-bottom:4px">今日の入力</span>`
     + (list.length ? list.map(r => `<div class="item"><span class="l">${esc(r.memo)} <span class="dim">${esc(r.category)}</span></span><span class="r">`
       + `<span class="${r.kind === '収入' ? 'green' : ''}">${r.kind === '収入' ? '+' : ''}${yen(r.amount)}</span>`
